@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unit converter</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#06222e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise, calm, engineering handbook
+   IDEA: the conversion card at the back of a technical handbook, but live
+   PICTURE: the converter cards themselves, filled in and working at load
+   COLOUR and TYPE: ice ground, ink header band, one hot pink accent; Space Grotesk + Inter
+   LAYOUT: ink header with add-category form, sticky category chips, sections of card grids */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#fff,#0c3242);--line:light-dark(#b6d8e3,#1f4d5e);--mute:light-dark(#4a6a77,#8db2c0);--field:light-dark(#f2f9fb,#082b38);--band:light-dark(#06222e,#031820);--bandink:#dff1f7;--acc:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:var(--bandink)}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700}
+header p{margin:10px 0 22px;max-width:60ch;color:#a9cfdc}
+header p b{color:var(--acc);font-weight:600}
+form.newcat{display:flex;flex-wrap:wrap;gap:10px;max-width:520px}
+form.newcat input{flex:1 1 220px;background:#0d3546;border-color:#2b5d70;color:#dff1f7}
+form.newcat input::placeholder{color:#7fa6b5}
+input{font:16px Inter,sans-serif;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#fff}
+.ghost{background:transparent;color:var(--mute);border:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:thin}
+nav button{flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500;border-radius:999px;min-height:40px}
+nav button:hover{border-color:var(--acc)}
+section{padding-top:clamp(24px,3vw,40px);scroll-margin-top:70px}
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+h2{font-size:28px;font-weight:600}
+.ch .n{color:var(--mute);font-size:14px}
+.lnk{margin-left:auto;background:none;color:var(--mute);padding:0 6px;font-weight:500;font-size:14px}
+.lnk:hover{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.cv{position:relative;background:var(--card);border-radius:14px;padding:10px 12px 14px;box-shadow:0 1px 0 var(--line),0 6px 18px -12px rgba(6,34,46,.35);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:6px 8px;align-items:center}
+.u{grid-row:1;grid-column:1;font-weight:600;line-height:1.2;overflow-wrap:anywhere;align-self:end}
+.u.u2{grid-column:3;padding-right:30px}
+.cv input{grid-row:2;grid-column:1;font:500 18px "Space Grotesk",sans-serif;padding:8px;text-align:center}
+.cv input.i2{grid-column:3}
+.fs{grid-row:2;grid-column:2;text-align:center}
+.f{margin:0;font-size:13px;line-height:1.35;color:var(--mute);overflow-wrap:anywhere;padding:3px 4px;border-radius:6px}
+.f+.f{margin-top:4px}
+.f.on{color:var(--ink);background:var(--field)}.f.on b{color:var(--acc)}
+.f b{font-weight:600}
+.x{position:absolute;top:2px;right:2px;width:40px;min-height:40px;padding:0;background:none;color:var(--mute);font-size:22px;font-weight:400}
+.x:hover{color:var(--acc)}
+details.add{border:1.5px dashed var(--line);border-radius:14px}
+details.add summary{list-style:none;cursor:pointer;min-height:54px;display:flex;align-items:center;justify-content:center;font:600 16px "Space Grotesk",sans-serif;color:var(--mute);border-radius:14px}
+details.add summary::-webkit-details-marker{display:none}
+details.add summary:hover,details.add[open] summary{color:var(--ink)}
+details.add summary:focus-visible{outline:2px solid var(--acc)}
+form.add{padding:0 16px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+form.add label{font-size:13px;color:var(--mute);display:grid;gap:3px}
+form.add input{min-height:42px;padding:8px 10px}
+form.add .pv{grid-column:1/-1;margin:2px 0;font-size:14px;min-height:1.5em}
+form.add .pv b{color:var(--acc)}
+form.add .err{color:var(--acc)}
+form.add button{grid-column:1/-1}
+footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:var(--bandink);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px -10px #000;z-index:9;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.cv{transition:box-shadow .2s}.cv:focus-within{box-shadow:0 0 0 2px var(--acc)}}
+@media(max-width:600px){.lnk{margin-left:0}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Unit converter</h1>
+<p>Type in either field and the other one updates. Every conversion is <b>y = a·x + b</b>, and its formula is shown under the fields. You can add or delete categories and conversions, and your changes are saved.</p>
+<form class="newcat" id="newcat"><input id="catname" placeholder="New category, e.g. Data storage" aria-label="New category name" maxlength="40"><button>Add category</button></form>
+</div></header>
+<nav><div class="wrap" id="chips"></div></nav>
+<main class="wrap" style="padding:0 max(5vw,16px) 90px">
+<div id="cats"></div>
+<footer><span id="status"></span><button class="ghost" id="reset">Reset to defaults</button></footer>
+</main>
+<div id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+<script>
+{
+const DEF=[
+ ["Length",[["km","mi",0.621371],["m","ft",3.28084],["cm","in",0.393701],["m","yd",1.09361]]],
+ ["Mass",[["kg","lb",2.20462],["g","oz",0.035274],["kg","st",0.157473],["t","short ton",1.10231]]],
+ ["Volume",[["L","US gal",0.264172],["L","UK gal",0.219969],["mL","US fl oz",0.033814],["m³","L",1000]]],
+ ["Speed",[["km/h","mph",0.621371],["m/s","km/h",3.6],["knot","km/h",1.852],["m/s","mph",2.23694]]],
+ ["Temperature",[["°C","°F",1.8,32],["°C","K",1,273.15],["°F","K",5/9,459.67*5/9]]],
+ ["Area",[["m²","ft²",10.7639],["ha","acre",2.47105],["km²","mi²",0.386102],["cm²","in²",0.155]]],
+ ["Pressure",[["bar","psi",14.5038],["kPa","psi",0.145038],["atm","kPa",101.325],["bar","kPa",100]]],
+ ["Energy",[["kWh","MJ",3.6],["kcal","kJ",4.184],["Btu","kJ",1.05506],["J","cal",0.239006]]]];
+const defaults=()=>DEF.map(([n,cs])=>({n,c:cs.map(([u1,u2,a,b=0])=>({u1,u2,a,b}))}));
+const K='unitconv',$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>String(Number(n.toFixed(3))||Number(n.toPrecision(3)));
+const out=n=>isFinite(n)?String(Number(n.toPrecision(6))):'';
+const vals=new WeakMap();
+let S,snap=null,tt;
+
+function load(){
+ let ck=null,ls=null;
+ try{const m=document.cookie.match(/(?:^|; )unitconv=([^;]*)/);if(m)ck=JSON.parse(decodeURIComponent(m[1]))}catch(e){}
+ try{ls=JSON.parse(localStorage.getItem(K))}catch(e){}
+ const best=[ck,ls].filter(x=>x&&Array.isArray(x.d)).sort((x,y)=>y.t-x.t)[0];
+ S=best?best.d.map(([n,cs])=>({n,c:cs.map(([u1,u2,a,b])=>({u1,u2,a,b}))})):defaults();
+ $('#status').textContent=best?'Loaded your saved converters.':'Showing the default converters.';
+}
+function save(){
+ const v=JSON.stringify({t:Date.now(),d:S.map(c=>[c.n,c.c.map(x=>[x.u1,x.u2,x.a,x.b])])}),enc=encodeURIComponent(v),fits=enc.length<3900,attr='; path=/; max-age=31536000; SameSite=None; Secure';
+ let ck=false,ls=false;
+ try{if(fits){document.cookie=K+'='+enc+attr;ck=document.cookie.includes(K+'='+enc)}else document.cookie=K+'=; path=/; max-age=0; SameSite=None; Secure'}catch(e){}
+ try{localStorage.setItem(K,v);ls=true}catch(e){}
+ $('#status').textContent=ck?'Saved in a browser cookie'+(ls?', with a browser-storage backup.':'.'):
+  ls?(fits?'Cookies are blocked here, so changes are saved in browser storage.':'Too much data for one cookie, so changes are saved in browser storage.'):
+  'This browser is blocking storage, so changes will be lost on reload.';
+}
+
+const U=u=>`<b>${esc(u)}</b>`;
+const fwd=c=>`${U(c.u2)} = ${U(c.u1)}${c.a!==1?' × '+num(c.a):''}${c.b?(c.b>0?' + ':' − ')+num(Math.abs(c.b)):''}`;
+function inv(c){const s=c.b?`${U(c.u2)} ${c.b>0?'−':'+'} ${num(Math.abs(c.b))}`:U(c.u2);return `${U(c.u1)} = ${c.b&&c.a!==1?'('+s+')':s}${c.a!==1?' ÷ '+num(c.a):''}`}
+
+function card(c,i,k){
+ const v=vals.get(c)||{v1:'1',v2:out(c.a+c.b),d:1};vals.set(c,v);
+ return `<div class="cv" data-i="${i}" data-k="${k}">
+ <button class="x" data-act="delc" aria-label="Delete ${esc(c.u1)} to ${esc(c.u2)}">×</button>
+ <span class="u">${esc(c.u1)}</span><span class="u u2">${esc(c.u2)}</span>
+ <input inputmode="decimal" autocomplete="off" data-s="1" value="${esc(v.v1)}" aria-label="${esc(c.u1)}">
+ <div class="fs"><p class="f${v.d==1?' on':''}">${fwd(c)}</p><p class="f${v.d==2?' on':''}">${inv(c)}</p></div>
+ <input class="i2" inputmode="decimal" autocomplete="off" data-s="2" value="${esc(v.v2)}" aria-label="${esc(c.u2)}"></div>`;
+}
+const addForm=i=>`<details class="add"><summary>+ Add a conversion</summary><form class="add" data-i="${i}">
+ <label>From unit<input name="u1" maxlength="16" placeholder="x"></label><label>To unit<input name="u2" maxlength="16" placeholder="y"></label>
+ <label>Factor a<input name="a" inputmode="decimal" placeholder="1"></label><label>Offset b<input name="b" inputmode="decimal" placeholder="0"></label>
+ <p class="pv">y = x × a + b</p><button>Add conversion</button></form></details>`;
+
+function render(){
+ $('#chips').innerHTML=S.map((c,i)=>`<button data-go="${i}">${esc(c.n)}</button>`).join('');
+ $('#cats').innerHTML=S.map((cat,i)=>`<section id="cat${i}"><div class="ch"><h2>${esc(cat.n)}</h2>
+  <span class="n">${cat.c.length} conversion${cat.c.length==1?'':'s'}</span><button class="lnk" data-act="delcat" data-i="${i}">Delete category</button></div>
+  <div class="grid">${cat.c.map((c,k)=>card(c,i,k)).join('')}${addForm(i)}</div></section>`).join('');
+}
+function change(msg,fn){snap=JSON.stringify(S);fn();save();render();
+ $('#tmsg').textContent=msg;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,7000)}
+const parse=s=>parseFloat(String(s).trim().replace(',','.'));
+
+function readForm(f){
+ f=f.elements;const u1=f.u1.value.trim(),u2=f.u2.value.trim(),a=f.a.value.trim()===''?1:parse(f.a.value),b=f.b.value.trim()===''?0:parse(f.b.value);
+ const err=!u1||!u2?'Enter both unit names.':isNaN(a)||isNaN(b)?'Factor and offset must be numbers.':a===0?'Factor a can’t be 0.':'';
+ return {c:{u1,u2,a,b},err};
+}
+
+document.addEventListener('input',e=>{
+ const t=e.target,f=t.closest('form.add');
+ if(f){const {c,err}=readForm(f),p=f.querySelector('.pv');p.classList.toggle('err',!!err&&!!(c.u1&&c.u2));
+  p.innerHTML=c.u1&&c.u2&&!err?fwd(c):c.u1&&c.u2?esc(err):'y = x × a + b';return}
+ if(!t.dataset.s)return;
+ const el=t.closest('.cv'),c=S[el.dataset.i].c[el.dataset.k],x=parse(t.value),d=+t.dataset.s,
+  o=el.querySelector(`[data-s="${d==1?2:1}"]`);
+ o.value=isNaN(x)?'':out(d==1?c.a*x+c.b:(x-c.b)/c.a);
+ Object.assign(vals.get(c),{v1:d==1?t.value:o.value,v2:d==1?o.value:t.value});
+ vals.get(c).d=d;
+});
+document.addEventListener('focusin',e=>{
+ const t=e.target;if(!t.dataset||!t.dataset.s)return;
+ const el=t.closest('.cv'),d=+t.dataset.s;vals.get(S[el.dataset.i].c[el.dataset.k]).d=d;
+ el.querySelectorAll('.f').forEach((p,j)=>p.classList.toggle('on',j+1==d));
+});
+const openAdd=i=>{const dt=$('#cat'+i+' details.add');dt.open=true;dt.querySelector('input').focus({preventScroll:true})};
+
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id=='newcat'){const n=$('#catname').value.trim();if(!n)return $('#catname').focus();
+  S.push({n,c:[]});save();render();$('#catname').value='';const s=$('#cat'+(S.length-1));s.scrollIntoView({behavior:'smooth'});openAdd(S.length-1);return}
+ const {c,err}=readForm(f);
+ if(err){const p=f.querySelector('.pv');p.textContent=err;p.classList.add('err');return}
+ const i=+f.dataset.i;S[i].c.push(c);save();render();openAdd(i);
+});
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go)return $('#cat'+b.dataset.go).scrollIntoView({behavior:'smooth'});
+ if(b.dataset.act=='delc'){const el=b.closest('.cv'),cat=S[el.dataset.i],c=cat.c[el.dataset.k];
+  change(`Deleted ${c.u1} ↔ ${c.u2}.`,()=>cat.c.splice(el.dataset.k,1))}
+ if(b.dataset.act=='delcat'){const i=+b.dataset.i;change(`Deleted the ${S[i].n} category.`,()=>S.splice(i,1))}
+});
+$('#reset').onclick=()=>change('Reset to the default converters.',()=>{S=defaults()});
+$('#undo').onclick=()=>{if(!snap)return;S=JSON.parse(snap);snap=null;save();render();$('#toast').hidden=true};
+
+load();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
