@@ -66,7 +66,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 </style></head><body>
 <header class="band"><div class="wrap">
 <h1>Unit converter</h1>
-<p>Type in any field and every other unit in that category updates. Each unit is defined from the category's SI unit as <b>1 unit = a × base + b</b>, and its formula is shown under its name.</p>
+<p>Type in any field and every other unit in that category updates. Each unit is defined by <b>SI unit = a × unit + b</b>, and its formula is shown under its name.</p>
 <form class="newcat" id="newcat"><input id="catname" placeholder="New category, e.g. Time" aria-label="New category name" maxlength="40"><input id="catbase" placeholder="SI unit, e.g. s" aria-label="SI unit of the new category" maxlength="16"><button>Add category</button></form>
 </div></header>
 <nav><div class="wrap" id="chips"></div></nav>
@@ -126,7 +126,7 @@ function rows(cat,i){
 }
 const addForm=(cat,i)=>`<details class="add"><summary>+ Add a unit</summary><form class="add" data-i="${i}">
  <label>Unit<input name="n" maxlength="16" placeholder="e.g. yd"></label><label>Factor a<input name="a" inputmode="decimal" placeholder="1"></label><label>Offset b<input name="b" inputmode="decimal" placeholder="0"></label>
- <p class="pv">1 unit = a × ${B(cat.u[0].n)} + b</p><button>Add unit</button></form></details>`;
+ <p class="pv">${B(cat.u[0].n)} = a × unit + b</p><button>Add unit</button></form></details>`;
 
 function render(){
  $('#chips').innerHTML=S.map((c,i)=>`<button data-go="${i}">${esc(c.n)}</button>`).join('');
@@ -154,7 +154,7 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset
 document.addEventListener('input',e=>{
  const t=e.target,f=t.closest('form.add');
  if(f){const {u,err}=readForm(f),p=f.querySelector('.pv'),base=S[f.dataset.i].u[0].n;
-  p.classList.toggle('err',!!err&&!!u.n);p.innerHTML=u.n&&!err?toBase(u,base):u.n?esc(err):`1 unit = a × ${B(base)} + b`;return}
+  p.classList.toggle('err',!!err&&!!u.n);p.innerHTML=u.n&&!err?toBase(u,base):u.n?esc(err):`${B(base)} = a × unit + b`;return}
  if(!t.dataset.k)return;
  const cat=S[t.dataset.i],u=cat.u[t.dataset.k],x=parse(t.value),s=st(cat);
  s.v=u.a*x+u.b;
