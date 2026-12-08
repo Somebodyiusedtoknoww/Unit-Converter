@@ -66,7 +66,7 @@ footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 </style></head><body>
 <header class="band"><div class="wrap">
 <h1>Unit converter</h1>
-<p>Type in any field and every other unit in that category updates. Each unit is defined by <b>SI unit = a × unit + b</b>, and its formula is shown under its name.</p>
+<p>Type in any field and every other unit in that category updates. Each unit is defined by <b>unit = SI unit × factor</b>, plus an offset for scales like °C and °F. The formula is shown under each unit's name.</p>
 <form class="newcat" id="newcat"><input id="catname" placeholder="New category, e.g. Time" aria-label="New category name" maxlength="40"><input id="catbase" placeholder="SI unit, e.g. s" aria-label="SI unit of the new category" maxlength="16"><button>Add category</button></form>
 </div></header>
 <nav><div class="wrap" id="chips"></div></nav>
@@ -86,24 +86,29 @@ const DEF=[
  ["Area","m²",[["km²",1e6],["ha",1e4],["acre",4046.8564224],["ft²",0.09290304]]],
  ["Pressure","Pa",[["kPa",1000],["bar",1e5],["atm",101325],["psi",6894.757293168]]],
  ["Energy","J",[["kJ",1000],["kWh",3.6e6],["kcal",4184],["Btu",1055.05585262]]]];
-const defaults=()=>DEF.map(([n,base,us])=>({n,u:[{n:base,a:1,b:0},...us.map(([n,a,b=0])=>({n,a,b}))]}));
-const K='unitconv2',$=s=>document.querySelector(s);
+const defaults=()=>DEF.map(([n,base,us])=>({n,u:[{n:base,f:1,o:0},...us.map(([n,a,b=0])=>({n,f:1/a,o:-b/a}))]}));
+const K='unitconv3',$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const num=n=>String(Number(n.toFixed(3))||Number(n.toPrecision(3)));
+const num=n=>String(Number(Math.abs(n)>=1?n.toFixed(3):n.toPrecision(3)));
 const out=n=>isFinite(n)?String(Number(n.toPrecision(6))):'';
 const live=new WeakMap();
 let S,snap=null,tt;
 
-function load(){
+function read(k){
  let ck=null,ls=null;
- try{const m=document.cookie.match(/(?:^|; )unitconv2=([^;]*)/);if(m)ck=JSON.parse(decodeURIComponent(m[1]))}catch(e){}
- try{ls=JSON.parse(localStorage.getItem(K))}catch(e){}
- const best=[ck,ls].filter(x=>x&&Array.isArray(x.d)).sort((x,y)=>y.t-x.t)[0];
- S=best?best.d.map(([n,us])=>({n,u:us.map(([n,a,b])=>({n,a,b}))})):defaults();
- $('#status').textContent=best?'Loaded your saved units.':'Showing the default units.';
+ try{const m=document.cookie.match(new RegExp('(?:^|; )'+k+'=([^;]*)'));if(m)ck=JSON.parse(decodeURIComponent(m[1]))}catch(e){}
+ try{ls=JSON.parse(localStorage.getItem(k))}catch(e){}
+ return [ck,ls].filter(x=>x&&Array.isArray(x.d)).sort((x,y)=>y.t-x.t)[0];
+}
+function load(){
+ const cur=read(K),old=cur?null:read('unitconv2');
+ S=cur?cur.d.map(([n,us])=>({n,u:us.map(([n,f,o])=>({n,f,o}))})):
+  old?old.d.map(([n,us])=>({n,u:us.map(([n,a,b])=>({n,f:1/a,o:-b/a}))})):defaults();
+ if(old)save();
+ $('#status').textContent=cur||old?'Loaded your saved units.':'Showing the default units.';
 }
 function save(){
- const v=JSON.stringify({t:Date.now(),d:S.map(c=>[c.n,c.u.map(u=>[u.n,u.a,u.b])])}),enc=encodeURIComponent(v),fits=enc.length<3900,attr='; path=/; max-age=31536000; SameSite=None; Secure';
+ const v=JSON.stringify({t:Date.now(),d:S.map(c=>[c.n,c.u.map(u=>[u.n,u.f,u.o])])}),enc=encodeURIComponent(v),fits=enc.length<3900,attr='; path=/; max-age=31536000; SameSite=None; Secure';
  let ck=false,ls=false;
  try{if(fits){document.cookie=K+'='+enc+attr;ck=document.cookie.includes(K+'='+enc)}else document.cookie=K+'=; path=/; max-age=0; SameSite=None; Secure'}catch(e){}
  try{localStorage.setItem(K,v);ls=true}catch(e){}
@@ -113,20 +118,19 @@ function save(){
 }
 
 const B=u=>`<b>${esc(u)}</b>`;
-const toBase=(u,base)=>`${B(base)} = ${B(u.n)}${u.a!==1?' × '+num(u.a):''}${u.b?(u.b>0?' + ':' − ')+num(Math.abs(u.b)):''}`;
-function fromBase(u,base){const s=u.b?`${B(base)} ${u.b>0?'−':'+'} ${num(Math.abs(u.b))}`:B(base);return `${B(u.n)} = ${u.b&&u.a!==1?'('+s+')':s}${u.a!==1?' ÷ '+num(u.a):''}`}
+const fm=(u,base)=>`${B(u.n)} = ${B(base)}${u.f!==1?' × '+num(u.f):''}${u.o?(u.o>0?' + ':' − ')+num(Math.abs(u.o)):''}`;
 const st=cat=>live.get(cat)||(live.set(cat,{v:1,f:0}),live.get(cat));
 
 function rows(cat,i){
  const s=st(cat),base=cat.u[0].n;
  return cat.u.map((u,k)=>`<div class="r${k?'':' base'}${s.f==k?' on':''}" data-k="${k}">
-  <div><span class="un">${esc(u.n)}</span><span class="f">${k?(s.f==k?toBase(u,base):fromBase(u,base)):'SI unit'}</span></div>
-  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-k="${k}" value="${out((s.v-u.b)/u.a)}" aria-label="${esc(u.n)}">
+  <div><span class="un">${esc(u.n)}</span><span class="f">${k?fm(u,base):'SI unit'}</span></div>
+  <input inputmode="decimal" autocomplete="off" data-i="${i}" data-k="${k}" value="${out(s.v*u.f+u.o)}" aria-label="${esc(u.n)}">
   ${k?`<button class="x" data-act="delu" aria-label="Delete ${esc(u.n)}">×</button>`:'<span></span>'}</div>`).join('');
 }
 const addForm=(cat,i)=>`<details class="add"><summary>+ Add a unit</summary><form class="add" data-i="${i}">
- <label>Unit<input name="n" maxlength="16" placeholder="e.g. yd"></label><label>Factor a<input name="a" inputmode="decimal" placeholder="1"></label><label>Offset b<input name="b" inputmode="decimal" placeholder="0"></label>
- <p class="pv">${B(cat.u[0].n)} = a × unit + b</p><button>Add unit</button></form></details>`;
+ <label>Unit<input name="n" maxlength="16" placeholder="e.g. yd"></label><label>Factor<input name="f" inputmode="decimal" placeholder="1"></label><label>Offset<input name="o" inputmode="decimal" placeholder="0"></label>
+ <p class="pv">unit = ${B(cat.u[0].n)} × factor + offset</p><button>Add unit</button></form></details>`;
 
 function render(){
  $('#chips').innerHTML=S.map((c,i)=>`<button data-go="${i}">${esc(c.n)}</button>`).join('');
@@ -140,25 +144,24 @@ const parse=s=>parseFloat(String(s).trim().replace(',','.'));
 const openAdd=i=>{const dt=$('#cat'+i+' details.add');dt.open=true;dt.querySelector('input').focus({preventScroll:true})};
 
 function readForm(f){
- const e=f.elements,n=e.n.value.trim(),a=e.a.value.trim()===''?1:parse(e.a.value),b=e.b.value.trim()===''?0:parse(e.b.value);
- const err=!n?'Enter a unit name.':isNaN(a)||isNaN(b)?'Factor and offset must be numbers.':a===0?'Factor a can’t be 0.':'';
- return {u:{n,a,b},err};
+ const e=f.elements,n=e.n.value.trim(),fa=e.f.value.trim()===''?1:parse(e.f.value),o=e.o.value.trim()===''?0:parse(e.o.value);
+ const err=!n?'Enter a unit name.':isNaN(fa)||isNaN(o)?'Factor and offset must be numbers.':fa===0?'The factor can’t be 0.':'';
+ return {u:{n,f:fa,o},err};
 }
 function focusRow(sec,k){
- const cat=S[sec.dataset.i],base=cat.u[0].n;st(cat).f=k;
- sec.querySelectorAll('.r').forEach(r=>{const j=+r.dataset.k;r.classList.toggle('on',j==k);
-  if(j)r.querySelector('.f').innerHTML=j==k?toBase(cat.u[j],base):fromBase(cat.u[j],base)});
+ st(S[sec.dataset.i]).f=k;
+ sec.querySelectorAll('.r').forEach(r=>r.classList.toggle('on',+r.dataset.k==k));
 }
 
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&t.tagName=='INPUT'){focusRow(t.closest('section'),+t.dataset.k);setTimeout(()=>t.select())}});
 document.addEventListener('input',e=>{
  const t=e.target,f=t.closest('form.add');
  if(f){const {u,err}=readForm(f),p=f.querySelector('.pv'),base=S[f.dataset.i].u[0].n;
-  p.classList.toggle('err',!!err&&!!u.n);p.innerHTML=u.n&&!err?toBase(u,base):u.n?esc(err):`${B(base)} = a × unit + b`;return}
+  p.classList.toggle('err',!!err&&!!u.n);p.innerHTML=u.n&&!err?fm(u,base):u.n?esc(err):`unit = ${B(base)} × factor + offset`;return}
  if(!t.dataset.k)return;
  const cat=S[t.dataset.i],u=cat.u[t.dataset.k],x=parse(t.value),s=st(cat);
- s.v=u.a*x+u.b;
- t.closest('section').querySelectorAll('.r input').forEach(o=>{if(o!==t){const w=cat.u[o.dataset.k];o.value=isNaN(x)?'':out((s.v-w.b)/w.a)}});
+ s.v=(x-u.o)/u.f;
+ t.closest('section').querySelectorAll('.r input').forEach(o=>{if(o!==t){const w=cat.u[o.dataset.k];o.value=isNaN(x)?'':out(s.v*w.f+w.o)}});
  if(isNaN(x))s.v=NaN;
 });
 
@@ -166,7 +169,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
  if(f.id=='newcat'){const n=$('#catname').value.trim(),b=$('#catbase').value.trim();
   if(!n)return $('#catname').focus();if(!b)return $('#catbase').focus();
-  S.push({n,u:[{n:b,a:1,b:0}]});save();render();$('#catname').value=$('#catbase').value='';
+  S.push({n,u:[{n:b,f:1,o:0}]});save();render();$('#catname').value=$('#catbase').value='';
   $('#cat'+(S.length-1)).scrollIntoView({behavior:'smooth'});openAdd(S.length-1);return}
  const {u,err}=readForm(f);
  if(err){const p=f.querySelector('.pv');p.textContent=err;p.classList.add('err');return}
@@ -183,8 +186,8 @@ document.addEventListener('click',e=>{
 $('#reset').onclick=()=>change('Reset to the default units.',()=>{S=defaults()});
 $('#undo').onclick=()=>{if(!snap)return;S=JSON.parse(snap);snap=null;save();render();$('#toast').hidden=true};
 
-try{document.cookie='unitconv=; path=/; max-age=0; SameSite=None; Secure';localStorage.removeItem('unitconv')}catch(e){}
 load();render();
+try{for(const k of ['unitconv','unitconv2']){document.cookie=k+'=; path=/; max-age=0; SameSite=None; Secure';localStorage.removeItem(k)}}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
