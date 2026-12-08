@@ -150,7 +150,7 @@ function focusRow(sec,k){
   if(j)r.querySelector('.f').innerHTML=j==k?toBase(cat.u[j],base):fromBase(cat.u[j],base)});
 }
 
-document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&t.tagName=='INPUT')focusRow(t.closest('section'),+t.dataset.k)});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.k&&t.tagName=='INPUT'){focusRow(t.closest('section'),+t.dataset.k);setTimeout(()=>t.select())}});
 document.addEventListener('input',e=>{
  const t=e.target,f=t.closest('form.add');
  if(f){const {u,err}=readForm(f),p=f.querySelector('.pv'),base=S[f.dataset.i].u[0].n;
